@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>🎙️ Emisor de Audio Profesional</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #121212;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+    button {
+      padding: 15px 30px;
+      margin: 10px;
+      border: none;
+      border-radius: 10px;
+      font-size: 18px;
+      cursor: pointer;
+      box-shadow: 0 5px 15px rgba(255, 255, 255, 0.1);
+      transition: all 0.3s ease;
+    }
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(255, 255, 255, 0.2);
+    }
+    #start {
+      background: linear-gradient(45deg, #00c6ff, #0072ff);
+      color: white;
+    }
+    #end {
+      background: linear-gradient(45deg, #ff4444, #cc0000);
+      color: white;
+    }
+    #status {
+      margin-top: 20px;
+      color: #00ffaa;
+      font-weight: bold;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin: 30px 0;
+      width: 100%;
+      max-width: 800px;
+    }
+    .control-group {
+      background: #1a1a1a;
+      padding: 20px;
+      border-radius: 15px;
+      border: 1px solid #333;
+    }
+    .control-group h4 {
+      margin: 0 0 15px 0;
+      color: #00c6ff;
+      font-size: 16px;
+    }
+    .control-group label {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 8px;
+      color: #ccc;
+    }
+    select, input[type="range"] {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #555;
+      background: #333;
+      color: #fff;
+      font-size: 14px;
+    }
+    input[type="range"] {
+      padding: 0;
+      height: 6px;
+      background: #333;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #00c6ff;
+      cursor: pointer;
+    }
+    .range-value {
+      text-align: center;
+      color: #00c6ff;
+      font-weight: bold;
+      margin-top: 5px;
+    }
+    .audio-processor {
+      background: #1a1a1a;
+      border-radius: 15px;
+      padding: 20px;
+      margin: 20px 0;
+      border: 1px solid #333;
+      width: 100%;
+      max-width: 600px;
+    }
+    .audio-processor h3 {
+      margin-top: 0;
+      color: #00c6ff;
+      text-align: center;
+    }
+    .processor-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+    .metrics {
+      background: #1a1a1a;
+      border-radius: 15px;
+      padding: 20px;
+      margin-top: 20px;
+      min-width: 500px;
+      border: 1px solid #333;
+    }
+    .metrics h3 {
+      margin-top: 0;
+      color: #00c6ff;
+      text-align: center;
+    }
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      margin: 12px 0;
+      padding: 8px 0;
+      border-bottom: 1px solid #333;
+    }
+    .metric-value {
+      font-weight: bold;
+      color: #00ffaa;
+    }
+    .quality-indicator {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-left: 10px;
+    }
+    .quality-excellent { background: #00ff00; }
+    .quality-good { background: #ffff00; }
+    .quality-poor { background: #ff4444; }
+    .audio-visualizer {
+      width: 100%;
+      height: 80px;
+      background: #0a0a0a;
+      border-radius: 10px;
+      margin: 20px 0;
+      position: relative;
+      overflow: hidden;
+      border: 2px solid #333;
+    }
+    .audio-bar {
+      position: absolute;
+      bottom: 0;
+      width: 3px;
+      background: linear-gradient(to top, #00c6ff, #00ffaa, #ffff00);
+      transition: height 0.1s ease;
+      border-radius: 2px 2px 0 0;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎙️ Transmisión de Audio Profesional</h1>
+  
+  <div class="controls">
+    <div class="control-group">
+      <h4>🎛️ Configuración de Audio</h4>
+      <label>Calidad de Audio:</label>
+      <select id="audioQuality">
+        <option value="studio">Estudio (48kHz/320kbps)</option>
+        <option value="broadcast" selected>Broadcast (44.1kHz/256kbps)</option>
+        <option value="podcast">Podcast (22kHz/128kbps)</option>
+        <option value="adaptive">Adaptativa Inteligente</option>
+      </select>
+    </div>
+    
+    <div class="control-group">
+      <h4>🔇 Cancelación de Ruido</h4>
+      <label>Nivel de Cancelación:</label>
+      <select id="noiseReduction">
+        <option value="maximum">Máxima (Estudio)</option>
+        <option value="aggressive" selected>Agresiva (Broadcast)</option>
+        <option value="moderate">Moderada (Podcast)</option>
+        <option value="minimal">Mínima (Natural)</option>
+      </select>
+    </div>
+    
+    <div class="control-group">
+      <h4>🎤 Procesamiento de Voz</h4>
+      <label>Ganancia de Entrada:</label>
+      <input type="range" id="inputGain" min="0" max="100" value="75">
+      <div class="range-value" id="inputGainValue">75%</div>
+    </div>
+    
+    <div class="control-group">
+      <h4>🔊 Compresión Dinámica</h4>
+      <label>Nivel de Compresión:</label>
+      <input type="range" id="compression" min="0" max="100" value="60">
+      <div class="range-value" id="compressionValue">60%</div>
+    </div>
+  </div>
+  
+  <div class="audio-processor">
+    <h3>🎚️ Procesador de Audio Profesional</h3>
+    <div class="processor-controls">
+      <div>
+        <label>Filtro Paso Alto (Hz):</label>
+        <input type="range" id="highPassFilter" min="20" max="200" value="80">
+        <div class="range-value" id="highPassValue">80 Hz</div>
+      </div>
+      <div>
+        <label>Filtro Paso Bajo (Hz):</label>
+        <input type="range" id="lowPassFilter" min="8000" max="20000" value="15000">
+        <div class="range-value" id="lowPassValue">15000 Hz</div>
+      </div>
+      <div>
+        <label>Realce de Voz:</label>
+        <input type="range" id="voiceEnhancement" min="0" max="100" value="70">
+        <div class="range-value" id="voiceEnhancementValue">70%</div>
+      </div>
+      <div>
+        <label>Supresión de Sibilantes:</label>
+        <input type="range" id="deEsser" min="0" max="100" value="40">
+        <div class="range-value" id="deEsserValue">40%</div>
+      </div>
+    </div>
+  </div>
+  
+  <button id="start">🎙️ Iniciar Transmisión Profesional</button>
+  <button id="end" disabled>⏹️ Finalizar Transmisión</button>
+  
+  <div class="audio-visualizer" id="visualizer"></div>
+  
+  <div id="status">Estado: Inactivo</div>
+  
+  <div class="metrics" id="metricsPanel" style="display: none;">
+    <h3>📊 Métricas de Audio Profesional</h3>
+    <div class="metric-row">
+      <span>Estado de Conexión:</span>
+      <span class="metric-value" id="connectionState">-</span>
+    </div>
+    <div class="metric-row">
+      <span>Calidad de Señal:</span>
+      <span class="metric-value" id="signalQuality">-<span class="quality-indicator" id="qualityIndicator"></span></span>
+    </div>
+    <div class="metric-row">
+      <span>Bitrate Actual:</span>
+      <span class="metric-value" id="actualBitrate">- kbps</span>
+    </div>
+    <div class="metric-row">
+      <span>Nivel de Ruido:</span>
+      <span class="metric-value" id="noiseLevel">- dB</span>
+    </div>
+    <div class="metric-row">
+      <span>Nivel de Voz:</span>
+      <span class="metric-value" id="voiceLevel">- dB</span>
+    </div>
+    <div class="metric-row">
+      <span>Relación S/N:</span>
+      <span class="metric-value" id="snrRatio">- dB</span>
+    </div>
+    <div class="metric-row">
+      <span>Compresión Activa:</span>
+      <span class="metric-value" id="compressionActive">-</span>
+    </div>
+    <div class="metric-row">
+      <span>Latencia de Procesamiento:</span>
+      <span class="metric-value" id="processingLatency">- ms</span>
+    </div>
+  </div>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCiMf4eQTlB2xsdqGvOEu-1Kj5CLuAWZKs",
+      authDomain: "hora-24.firebaseapp.com",
+      databaseURL: "https://hora-24-default-rtdb.firebaseio.com",
+      projectId: "hora-24",
+      storageBucket: "hora-24.firebasestorage.app",
+      messagingSenderId: "160951620670",
+      appId: "1:160951620670:web:e89c704ed4b7980ce82d6f"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const roomRef = db.ref("audio-room");
+
+    let pc;
+    let localStream;
+    let processedStream;
+    let answerListener;
+    let candidatesListener;
+    let metricsInterval;
+    let audioContext;
+    let analyser;
+    let dataArray;
+    let audioProcessor;
+    let noiseGate;
+    let compressor;
+    let highPassFilter;
+    let lowPassFilter;
+    let voiceEnhancer;
+    let deEsser;
+    let currentQualityLevel = 'broadcast';
+
+    // Configuraciones de calidad profesional
+    const qualityConfigs = {
+      studio: { 
+        sampleRate: 48000, 
+        bitrate: 320000,
+        channelCount: 2,
+        latencyHint: 'playback'
+      },
+      broadcast: { 
+        sampleRate: 44100, 
+        bitrate: 256000,
+        channelCount: 1,
+        latencyHint: 'balanced'
+      },
+      podcast: { 
+        sampleRate: 22050, 
+        bitrate: 128000,
+        channelCount: 1,
+        latencyHint: 'interactive'
+      }
+    };
+
+    // Configuraciones de cancelación de ruido
+    const noiseConfigs = {
+      maximum: {
+        noiseSuppression: true,
+        echoCancellation: true,
+        autoGainControl: true,
+        noiseGateThreshold: -45,
+        noiseReductionStrength: 0.9
+      },
+      aggressive: {
+        noiseSuppression: true,
+        echoCancellation: true,
+        autoGainControl: true,
+        noiseGateThreshold: -40,
+        noiseReductionStrength: 0.75
+      },
+      moderate: {
+        noiseSuppression: true,
+        echoCancellation: true,
+        autoGainControl: false,
+        noiseGateThreshold: -35,
+        noiseReductionStrength: 0.5
+      },
+      minimal: {
+        noiseSuppression: false,
+        echoCancellation: true,
+        autoGainControl: false,
+        noiseGateThreshold: -30,
+        noiseReductionStrength: 0.25
+      }
+    };
+
+    const updateStatus = (message, color = "#00ffaa") => {
+      document.getElementById("status").textContent = `Estado: ${message}`;
+      document.getElementById("status").style.color = color;
+    };
+
+    // Inicializar controles de UI
+    const initializeControls = () => {
+      const controls = [
+        { id: 'inputGain', valueId: 'inputGainValue', suffix: '%' },
+        { id: 'compression', valueId: 'compressionValue', suffix: '%' },
+        { id: 'highPassFilter', valueId: 'highPassValue', suffix: ' Hz' },
+        { id: 'lowPassFilter', valueId: 'lowPassValue', suffix: ' Hz' },
+        { id: 'voiceEnhancement', valueId: 'voiceEnhancementValue', suffix: '%' },
+        { id: 'deEsser', valueId: 'deEsserValue', suffix: '%' }
+      ];
+
+      controls.forEach(control => {
+        const slider = document.getElementById(control.id);
+        const valueDisplay = document.getElementById(control.valueId);
+        
+        slider.addEventListener('input', (e) => {
+          valueDisplay.textContent = e.target.value + control.suffix;
+          if (audioProcessor) {
+            updateAudioProcessing();
+          }
+        });
+      });
+    };
+
+    const getAudioConstraints = () => {
+      const quality = document.getElementById('audioQuality').value;
+      const noiseLevel = document.getElementById('noiseReduction').value;
+      
+      let config = qualityConfigs[quality === 'adaptive' ? currentQualityLevel : quality] || qualityConfigs.broadcast;
+      let noiseConfig = noiseConfigs[noiseLevel] || noiseConfigs.aggressive;
+      
+      return {
+        audio: {
+          sampleRate: config.sampleRate,
+          channelCount: config.channelCount,
+          echoCancellation: noiseConfig.echoCancellation,
+          noiseSuppression: noiseConfig.noiseSuppression,
+          autoGainControl: noiseConfig.autoGainControl,
+          latencyHint: config.latencyHint,
+          // Configuraciones avanzadas para calidad profesional
+          googEchoCancellation: true,
+          googAutoGainControl: noiseConfig.autoGainControl,
+          googNoiseSuppression: noiseConfig.noiseSuppression,
+          googHighpassFilter: true,
+          googTypingNoiseDetection: true,
+          googAudioMirroring: false
+        }
+      };
+    };
+
+    // Agregar esta función antes de la función startTransmission (alrededor de la línea 430)
+    const createAudioProcessingChain = async (stream) => {
+      audioContext = new (window.AudioContext || window.webkitAudioContext)({
+        sampleRate: 48000,
+        latencyHint: 'interactive'
+      });
+      
+      const source = audioContext.createMediaStreamSource(stream);
+      
+      // Analizador para visualización y métricas
+      analyser = audioContext.createAnalyser();
+      analyser.fftSize = 2048;
+      analyser.smoothingTimeConstant = 0.8;
+      const bufferLength = analyser.frequencyBinCount;
+      dataArray = new Uint8Array(bufferLength);
+      
+      // Filtro paso alto (elimina ruidos graves)
+      highPassFilter = audioContext.createBiquadFilter();
+      highPassFilter.type = 'highpass';
+      highPassFilter.frequency.setValueAtTime(80, audioContext.currentTime);
+      highPassFilter.Q.setValueAtTime(0.7, audioContext.currentTime);
+      
+      // Filtro paso bajo (elimina ruidos agudos)
+      lowPassFilter = audioContext.createBiquadFilter();
+      lowPassFilter.type = 'lowpass';
+      lowPassFilter.frequency.setValueAtTime(15000, audioContext.currentTime);
+      lowPassFilter.Q.setValueAtTime(0.7, audioContext.currentTime);
+      
+      // Compresor dinámico profesional
+      compressor = audioContext.createDynamicsCompressor();
+      compressor.threshold.setValueAtTime(-24, audioContext.currentTime);
+      compressor.knee.setValueAtTime(30, audioContext.currentTime);
+      compressor.ratio.setValueAtTime(12, audioContext.currentTime);
+      compressor.attack.setValueAtTime(0.003, audioContext.currentTime);
+      compressor.release.setValueAtTime(0.25, audioContext.currentTime);
+      
+      // Realzador de voz (EQ centrado en frecuencias de voz)
+      voiceEnhancer = audioContext.createBiquadFilter();
+      voiceEnhancer.type = 'peaking';
+      voiceEnhancer.frequency.setValueAtTime(2000, audioContext.currentTime);
+      voiceEnhancer.Q.setValueAtTime(1.5, audioContext.currentTime);
+      voiceEnhancer.gain.setValueAtTime(3, audioContext.currentTime);
+      
+      // Supresor de sibilantes (De-esser)
+      deEsser = audioContext.createBiquadFilter();
+      deEsser.type = 'peaking';
+      deEsser.frequency.setValueAtTime(6000, audioContext.currentTime);
+      deEsser.Q.setValueAtTime(2, audioContext.currentTime);
+      deEsser.gain.setValueAtTime(-2, audioContext.currentTime);
+      
+      // Ganancia de entrada
+      const inputGain = audioContext.createGain();
+      inputGain.gain.setValueAtTime(0.75, audioContext.currentTime);
+      
+      // Conexión de la cadena de procesamiento
+      source
+        .connect(inputGain)
+        .connect(highPassFilter)
+        .connect(voiceEnhancer)
+        .connect(compressor)
+        .connect(deEsser)
+        .connect(lowPassFilter)
+        .connect(analyser);
+      
+      // Crear stream procesado
+      const destination = audioContext.createMediaStreamDestination();
+      lowPassFilter.connect(destination);
+      
+      // Guardar referencias para actualizaciones
+      audioProcessor = {
+        inputGain,
+        highPassFilter,
+        lowPassFilter,
+        compressor,
+        voiceEnhancer,
+        deEsser
+      };
+      
+      // Inicializar visualizador
+      initAudioVisualizer();
+      
+      // Retornar el stream procesado
+      return destination.stream;
+    };
+
+    const updateAudioProcessing = () => {
+      if (!audioProcessor || !audioContext) return;
+      
+      const inputGain = document.getElementById('inputGain').value / 100;
+      const compression = document.getElementById('compression').value / 100;
+      const highPass = parseInt(document.getElementById('highPassFilter').value);
+      const lowPass = parseInt(document.getElementById('lowPassFilter').value);
+      const voiceEnhancement = document.getElementById('voiceEnhancement').value / 100;
+      const deEsserAmount = document.getElementById('deEsser').value / 100;
+      
+      const currentTime = audioContext.currentTime;
+      
+      // Actualizar ganancia de entrada
+      audioProcessor.inputGain.gain.setTargetAtTime(inputGain, currentTime, 0.1);
+      
+      // Actualizar filtros
+      audioProcessor.highPassFilter.frequency.setTargetAtTime(highPass, currentTime, 0.1);
+      audioProcessor.lowPassFilter.frequency.setTargetAtTime(lowPass, currentTime, 0.1);
+      
+      // Actualizar compresión
+      const threshold = -24 + (compression * 12);
+      const ratio = 2 + (compression * 10);
+      audioProcessor.compressor.threshold.setTargetAtTime(threshold, currentTime, 0.1);
+      audioProcessor.compressor.ratio.setTargetAtTime(ratio, currentTime, 0.1);
+      
+      // Actualizar realce de voz
+      const voiceGain = voiceEnhancement * 6;
+      audioProcessor.voiceEnhancer.gain.setTargetAtTime(voiceGain, currentTime, 0.1);
+      
+      // Actualizar de-esser
+      const deEsserGain = -(deEsserAmount * 6);
+      audioProcessor.deEsser.gain.setTargetAtTime(deEsserGain, currentTime, 0.1);
+    };
+
+    const initAudioVisualizer = () => {
+      const visualizer = document.getElementById('visualizer');
+      visualizer.innerHTML = '';
+      
+      // Crear barras del visualizador (64 barras)
+      for (let i = 0; i < 64; i++) {
+        const bar = document.createElement('div');
+        bar.className = 'audio-bar';
+        bar.style.left = `${(i * 100) / 64}%`;
+        visualizer.appendChild(bar);
+      }
+      
+      updateVisualizer();
+    };
+
+    const updateVisualizer = () => {
+      if (!analyser) return;
+      
+      requestAnimationFrame(updateVisualizer);
+      analyser.getByteFrequencyData(dataArray);
+      
+      const bars = document.querySelectorAll('.audio-bar');
+      bars.forEach((bar, index) => {
+        const dataIndex = Math.floor((index * dataArray.length) / bars.length);
+        const height = (dataArray[dataIndex] / 255) * 100;
+        bar.style.height = `${height}%`;
+      });
+    };
+
+    const startMetricsMonitoring = () => {
+      document.getElementById('metricsPanel').style.display = 'block';
+      
+      metricsInterval = setInterval(async () => {
+        if (!pc || !analyser) return;
+        
+        try {
+          // Métricas de WebRTC
+          const stats = await pc.getStats();
+          let audioStats = null;
+          
+          stats.forEach(report => {
+            if (report.type === 'outbound-rtp' && report.mediaType === 'audio') {
+              audioStats = report;
+            }
+          });
+          
+          if (audioStats) {
+            document.getElementById('connectionState').textContent = pc.iceConnectionState;
+            document.getElementById('actualBitrate').textContent = Math.round((audioStats.bytesSent * 8) / 1000) + ' kbps';
+            
+            const packetLossRate = (audioStats.packetsLost || 0) / (audioStats.packetsSent || 1);
+            let quality, indicator;
+            
+            if (packetLossRate < 0.01) {
+              quality = 'Excelente';
+              indicator = 'quality-excellent';
+            } else if (packetLossRate < 0.05) {
+              quality = 'Buena';
+              indicator = 'quality-good';
+            } else {
+              quality = 'Pobre';
+              indicator = 'quality-poor';
+            }
+            
+            document.getElementById('signalQuality').innerHTML = `${quality}<span class="quality-indicator ${indicator}"></span>`;
+          }
+          
+          // Métricas de audio en tiempo real
+          analyser.getByteFrequencyData(dataArray);
+          
+          // Calcular nivel de ruido (frecuencias bajas)
+          let noiseLevel = 0;
+          for (let i = 0; i < 10; i++) {
+            noiseLevel += dataArray[i];
+          }
+          noiseLevel = (noiseLevel / 10 / 255) * 100;
+          
+          // Calcular nivel de voz (frecuencias medias)
+          let voiceLevel = 0;
+          for (let i = 20; i < 60; i++) {
+            voiceLevel += dataArray[i];
+          }
+          voiceLevel = (voiceLevel / 40 / 255) * 100;
+          
+          // Relación señal/ruido
+          const snr = voiceLevel > 0 ? 20 * Math.log10(voiceLevel / (noiseLevel + 1)) : 0;
+          
+          document.getElementById('noiseLevel').textContent = noiseLevel.toFixed(1) + ' dB';
+          document.getElementById('voiceLevel').textContent = voiceLevel.toFixed(1) + ' dB';
+          document.getElementById('snrRatio').textContent = snr.toFixed(1) + ' dB';
+          
+          // Estado de compresión
+          const compressionValue = document.getElementById('compression').value;
+          document.getElementById('compressionActive').textContent = compressionValue + '%';
+          
+          // Latencia de procesamiento estimada
+          const latency = audioContext ? audioContext.baseLatency * 1000 : 0;
+          document.getElementById('processingLatency').textContent = latency.toFixed(1) + ' ms';
+          
+        } catch (error) {
+          console.error('Error obteniendo métricas:', error);
+        }
+      }, 1000);
+    };
+
+    const cleanUp = async () => {
+      if (answerListener) roomRef.child("answer").off("value", answerListener);
+      if (candidatesListener) roomRef.child("calleeCandidates").off("child_added", candidatesListener);
+      
+      if (metricsInterval) {
+        clearInterval(metricsInterval);
+        metricsInterval = null;
+      }
+      
+      if (audioContext) {
+        await audioContext.close();
+        audioContext = null;
+      }
+      
+      if (pc) {
+        pc.close();
+        pc = null;
+      }
+      
+      if (localStream) {
+        localStream.getTracks().forEach(t => t.stop());
+        localStream = null;
+      }
+      
+      if (processedStream) {
+        processedStream.getTracks().forEach(t => t.stop());
+        processedStream = null;
+      }
+      
+      document.getElementById('metricsPanel').style.display = 'none';
+      document.getElementById('visualizer').innerHTML = '';
+    };
+
+    document.getElementById("start").onclick = async () => {
+      try {
+        updateStatus("Iniciando transmisión profesional...", "#FFFF00");
+        
+        await cleanUp();
+        await Promise.all([
+          roomRef.child("offer").remove(),
+          roomRef.child("answer").remove(),
+          roomRef.child("callerCandidates").remove(),
+          roomRef.child("calleeCandidates").remove()
+        ]);
+
+        pc = new RTCPeerConnection({
+          iceServers: [
+            { urls: "stun:stun.l.google.com:19302" },
+            { urls: "stun:stun1.l.google.com:19302" },
+            { urls: "stun:stun2.l.google.com:19302" }
+          ]
+        });
+
+        pc.oniceconnectionstatechange = () => {
+          console.log("ICE Connection State:", pc.iceConnectionState);
+          if (pc.iceConnectionState === "failed") {
+            updateStatus("Error de conexión ICE", "#FF0000");
+          }
+        };
+
+        pc.onicecandidate = e => {
+          if (e.candidate) {
+            roomRef.child("callerCandidates").push().set(e.candidate.toJSON());
+          }
+        };
+
+        // Obtener stream de audio original
+        const constraints = getAudioConstraints();
+        localStream = await navigator.mediaDevices.getUserMedia(constraints);
+        
+        // Procesar audio con cadena profesional
+        processedStream = await createAudioProcessingChain(localStream);
+        
+        // Agregar stream procesado a la conexión
+        processedStream.getTracks().forEach(track => {
+          pc.addTrack(track, processedStream);
+        });
+
+        const offer = await pc.createOffer({
+          offerToReceiveAudio: false,
+          offerToReceiveVideo: false
+        });
+        
+        await pc.setLocalDescription(offer);
+        await roomRef.child("offer").set(pc.localDescription.toJSON());
+
+        answerListener = roomRef.child("answer").on("value", async snapshot => {
+          const data = snapshot.val();
+          if (data && pc.signalingState !== "closed" && !pc.currentRemoteDescription) {
+            await pc.setRemoteDescription(new RTCSessionDescription(data));
+            updateStatus("🎙️ Transmisión profesional activa", "#00FF00");
+            startMetricsMonitoring();
+            startAudioVisualizer();
+          }
+        });
+
+        candidatesListener = roomRef.child("calleeCandidates").on("child_added", snapshot => {
+          const data = snapshot.val();
+          if (pc.iceConnectionState !== "closed") {
+            pc.addIceCandidate(new RTCIceCandidate(data)).catch(e => 
+              console.error("Error adding ICE candidate:", e));
+          }
+        });
+
+        document.getElementById("start").disabled = true;
+        document.getElementById("end").disabled = false;
+        
+      } catch (error) {
+        updateStatus(`Error: ${error.message}`, "#FF0000");
+        console.error("Error al iniciar:", error);
+        await cleanUp();
+      }
+    };
+
+    document.getElementById("end").onclick = async () => {
+      try {
+        updateStatus("Finalizando transmisión...", "#FFFF00");
+        await cleanUp();
+        await Promise.all([
+          roomRef.child("offer").remove(),
+          roomRef.child("answer").remove(),
+          roomRef.child("callerCandidates").remove(),
+          roomRef.child("calleeCandidates").remove()
+        ]);
+        
+        document.getElementById("start").disabled = false;
+        document.getElementById("end").disabled = true;
+        updateStatus("Sistema detenido", "#00ffaa");
+      } catch (error) {
+        updateStatus(`Error al finalizar: ${error.message}`, "#FF0000");
+        console.error("Error al finalizar:", error);
+      }
+    };
+
+    // Inicializar controles
+    setupUIControls();
+  </script>
+</body>
+</html>
